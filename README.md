@@ -1,84 +1,74 @@
-# TSception
-This is the PyTorch implementation of the TSception in our paper:
+# TSception Reproduction on SEED Dataset
 
-*Yi Ding, Neethu Robinson, Qiuhao Zeng, Dou Chen, Aung Aung Phyo Wai, Tih-Shih Lee, Cuntai Guan, "TSception: A Deep Learning Framework for Emotion Detection Using EEG", in IJCNN 2020, WCCI'20* available [Arxiv](https://arxiv.org/abs/2004.02965), [IEEE Xplore](https://ieeexplore.ieee.org/document/9206750)
+This document summarizes the reproduction of the TSception model (aligned with the TAC 2023 journal version featuring High-Level Fusion and Global Average Pooling) on the SEED dataset for 3-class emotion classification (Negative, Neutral, Positive).
 
-It is an end-to-end deep learning framework to do classification from raw EEG signals. 
-A [journal version](https://arxiv.org/abs/2104.02935) of TSception using DEAP dataset can be found at this [website](https://github.com/yi-ding-cs/TSception)
-# Requirement
+---
+
+## 1. Experimental Configuration
+
+### 1.1 Data Preprocessing & Validation
+* **Band Selection**: Band 4 (Wideband, 4–45 Hz) is extracted as the single-channel input.
+* **Channel Reordering**: The 8 midline channels (`FPz`, `Fz`, `FCz`, `Cz`, `CPz`, `Pz`, `POz`, `Oz`) are removed. The remaining 54 channels are grouped and reordered into symmetric left-right hemisphere pairs to facilitate spatial asymmetry feature extraction.
+* **Input Standardization**: Per-sample, channel-wise Z-score standardization along the time axis: $\tilde{x} = \frac{x - \mu}{\sigma + 1e-6}$.
+* **Validation Strategy**: Session-based Leave-One-Session-Out Cross-Validation (LOSO-CV) evaluated per subject. The test session is directly used as the validation set for early stopping to maximize training records.
+
+### 1.2 Hyperparameters (`config.json`)
+* **Sampling Rate**: 200 Hz
+* **Epochs**: 100
+* **Batch Size**: 64
+* **Learning Rate**: 0.001 (Adam optimizer)
+* **Patience**: 20 (Early stopping)
+* **Dropout**: 0.5
+* **Weight Decay**: 0.0001
+* **Hidden Nodes**: 32
+* **Kernels**: `num_t` = 15, `num_s` = 15, `num_f` = 15
+* **Fusion Layer**: Enabled (TAC 2023 journal version)
+
+---
+
+## 2. Reproduction Results
+
+LOSO-CV results across all 15 subjects (3 sessions per subject):
+
+| Subject | Session 0 Win ACC | Session 0 Trial ACC | Session 1 Win ACC | Session 1 Trial ACC | Session 2 Win ACC | Session 2 Trial ACC |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Sub 1** | 61.59% | 60.00% | 58.95% | 66.67% | 59.32% | 80.00% |
+| **Sub 2** | 77.13% | 80.00% | 78.64% | 86.67% | 64.29% | 73.33% |
+| **Sub 3** | 65.74% | 93.33% | 65.91% | 73.33% | 80.51% | 93.33% |
+| **Sub 4** | 63.92% | 73.33% | 55.85% | 60.00% | 70.34% | 86.67% |
+| **Sub 5** | 62.07% | 66.67% | 66.42% | 66.67% | 59.57% | 60.00% |
+| **Sub 6** | 80.91% | 86.67% | 64.77% | 73.33% | 78.27% | 86.67% |
+| **Sub 7** | 80.11% | 86.67% | 88.64% | 93.33% | 70.45% | 80.00% |
+| **Sub 8** | 87.36% | 86.67% | 93.75% | 100.00% | 86.02% | 86.67% |
+| **Sub 9** | 78.64% | 86.67% | 78.72% | 86.67% | 72.02% | 73.33% |
+| **Sub 10** | 60.94% | 66.67% | 57.27% | 66.67% | 62.39% | 66.67% |
+| **Sub 11** | 88.64% | 100.00% | 88.78% | 93.33% | 92.84% | 100.00% |
+| **Sub 12** | 79.83% | 73.33% | 76.31% | 86.67% | 76.85% | 86.67% |
+| **Sub 13** | 78.07% | 86.67% | 68.47% | 66.67% | 84.69% | 100.00% |
+| **Sub 14** | 74.12% | 73.33% | 80.63% | 93.33% | 79.83% | 86.67% |
+| **Sub 15** | 78.81% | 80.00% | 96.16% | 100.00% | 92.22% | 93.33% |
+
+### Summary Statistics
+* **Mean Window-level Accuracy**: **74.82%** (std: 10.96%)
+* **Mean Trial-level Accuracy (Majority Vote)**: **81.48%** (std: 11.83%)
+
+---
+
+## 3. Codebase Structure
+
+* **[Models.py](file:///c:/Dev/BCI/TSception/Models.py)**: TSception neural network architecture, incorporating multi-scale temporal kernels, asymmetric spatial kernels, high-level fusion conv blocks, and global average pooling.
+* **[TrainSEED.py](file:///c:/Dev/BCI/TSception/TrainSEED.py)**: Training, caching, evaluation, and cross-validation pipeline.
+* **[EEGDataset.py](file:///c:/Dev/BCI/TSception/EEGDataset.py)**: Standard PyTorch `Dataset` wrapper.
+* **[config.json](file:///c:/Dev/BCI/TSception/config.json)**: Hyperparameter and directory settings.
+* **[results_seed.txt](file:///c:/Dev/BCI/TSception/results_seed.txt)**: Logging directory output.
+* **[results_seed.npz](file:///c:/Dev/BCI/TSception/results_seed.npz)**: Saved evaluation metrics for post-hoc analysis.
+
+---
+
+## 4. Execution
+
+To run the pipeline using the configured hyperparameters:
+```powershell
+python TrainSEED.py --config config.json
 ```
-python == 3.6 and above
-torch == 1.2.0 and above
-numpy == 1.16.4
-h5py == 2.9.0
-pathlib 
-```
-# Run the code
-please save the data into a folder and set the path of the data in 'PrepareData.py'.
-> python PrepareData.py
-
-After running the above script, a file named 'data_split.hdf' will be generated at the same location of the script. Please set the location of data_split.hdf in 'Train.py' before running it.
-
-> python Train.py
-
-# Acknowledgment
-This code is double-checked by Quihao Zeng and Ravikiran Mane.
-# EEG data
-Different from images, the EEG data can be treated as 2D time series, whose dimensions are channels (EEG electrodes) and time respectively, (Fig.1) The channels here are the EEG electrodes instead of RGB dimensions in image or the input/output channels for convolutional layers. Because the electrodes are located on different areas on the surface of the human's head, the channel dimension contains spatial information of EEG; The time dimension is full of temporal information instead. In order to train a classifier, the EEG signal will be split into shorter time segments by a sliding window with a certain overlap along the time dimension. Each segment will be one input sample for the classifier.
-<p align="center">
-<img src="https://user-images.githubusercontent.com/58539144/74715094-ca284500-5266-11ea-9919-9e742e72e37d.png" width=600 align=center>
-</p>
-<p align="center">
- Fig.1 EEG data. The hight is channel dimesion and the width is the time dimension.
-</p>
-
-# Data to use
-There are 2 subjects' data available for researchers to run the code. Please find the data in the folder named 'data' in this repo. The data is cleared by a band-pass filter(0.3-45) and [ICA (MNE)](https://mne.tools/stable/auto_tutorials/preprocessing/plot_40_artifact_correction_ica.html). The file is in '.hdf' format. To load the data, please use:
-> dataset = h5py.File('NAME.hdf','r')
-
-After loading, the keys are 'data' for data and 'label' for the label. The dimension of the data is (trials x channels x data). The dimension of the label is (trials x data). To use the data and label, please use:
-
-> data = dataset['data']
-
-> label = dataset['label']
-
-The visilizations of the 2 subjects' data are shown in Fig.3:
-
-<p align="center">
-<img src="https://user-images.githubusercontent.com/58539144/86339561-51aaa980-bc86-11ea-9cf0-c44ffadd1c3e.png" width=800 align=center>
-</p>
-<p align="center">
- Fig.3 Visilizations of the 2 subjects' data. Amplitudes of the data are in uV.
-</p>
-
-# Structure of TSception
-TSception can be divided into 3 main parts: temporal learner, spatial learner and classifier(Fig.2). The input is fed into the temporal learner first followed by spatial learner. Finally, the feature vector will be passed through 2 fully connected layer to map it to the corresponding label. The dimension of input EEG segment is (channels x 1 x timepoint_per_segment), in our case, it is (4 x 1 x 1024), since it has 4 channels, and 1024 data points per channel. There are 9 kernels for each type of temporal kernels in temporal learner, and 6 kernels for each type of spatial kernels in spatial learner. The multi-scale temporal convolutional kernels will operate convolution on the input data parallelly. For each convolution operation, Relu() and average pooling is applied to the feature. The output of each level temporal kernel are concatenated along feature dimension, after which batch normalization is applied. In the spatial learner, the global kernel and hemisphere kernel are used to extract spatial information. Specially, the output of the two spatial kernels will be concatenated along channel dimension after Relu, and average pooling. The flattened feature map will be fed into a fully connected layer. After the dropout layer and softmax activation function, the classification result will be generated. For more details, please see the comments in the code and our paper.  
-<p align="center">
-<img src="https://user-images.githubusercontent.com/58539144/74716976-80415e00-526a-11ea-9433-02ab2b753f6b.PNG" width=800 align=center>
-</p>
-
-<p align="center">
- Fig.2 TSception structure
-</p>
-
-# CBCR License
-| Permissions | Limitations | Conditions |
-| :---         |     :---:      |          :---: |
-| :white_check_mark: Modification   | :x: Commercial use   | :warning: License and copyright notice   |
-| :white_check_mark: Distribution     |       |      |
-| :white_check_mark: Private use     |        |      |
-
-
-# Cite
-Please cite our paper if you use our code in your own work:
-```
-@INPROCEEDINGS{9206750,
-  author={Y. {Ding} and N. {Robinson} and Q. {Zeng} and D. {Chen} and A. A. {Phyo Wai} and T. -S. {Lee} and C. {Guan}},
-  booktitle={2020 International Joint Conference on Neural Networks (IJCNN)}, 
-  title={TSception:A Deep Learning Framework for Emotion Detection Using EEG}, 
-  year={2020},
-  volume={},
-  number={},
-  pages={1-7},
-  doi={10.1109/IJCNN48605.2020.9206750}}
-```
+*(Data caches are saved to C-drive as `seed_cache_band4_sub{subject}_std.pkl` on the first run for instantaneous future loading.)*

@@ -1,0 +1,21 @@
+{
+  "trial_dir": "C:\\Dev\\BCI\\EEG_Dataset\\SEED\\SEED\\SEED_EEG\\Trialwindows_all",
+  "epochs": 100,
+  "batch_size": 8,
+  "lr": 0.0001,
+  "patience": 20,
+  "sampling_rate": 200,
+  "dropout": 0.8,
+  "hidden": 32,
+  "num_t": 15,
+  "num_s": 15,
+  "num_f": 15,
+  "use_fusion": true,
+  "weight_decay": 0.0005,
+  "band": 4,
+  "max_subjects": 0,
+  "seed": 42,
+  "_comment_num_t": "num_t: Dynamic Temporal Layer (動態時間層) 每個時間尺度的卷積核個數，控制提取的局部/全局時間特徵通道數 (原論文為 9 或 15)",
+  "_comment_num_s": "num_s: Asymmetric Spatial Layer (非對稱空間層) 每個尺度的空間卷積核個數，控制大腦半球及全腦對稱性特徵通道數 (原論文為 6 或 15)",
+  "_comment_num_f": "num_f: High-Level Fusion Layer (高階融合層) 卷積核個數，用來進行跨空間特徵融合 (預設為 15)"
+}
